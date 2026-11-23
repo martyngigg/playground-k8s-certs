@@ -1,0 +1,16 @@
+# Customises the Traefik chart bundled with k3s.
+# See https://docs.k3s.io/networking/networking-services#gateway-api
+apiVersion: helm.cattle.io/v1
+kind: HelmChartConfig
+metadata:
+  name: traefik
+  namespace: kube-system
+spec:
+  valuesContent: |-
+    providers:
+      kubernetesGateway:
+        enabled: true
+    # Keep the "traefik" GatewayClass, but skip the chart's default Gateway:
+    # the shared Gateway is defined in gateway.yaml.
+    gateway:
+      enabled: false
