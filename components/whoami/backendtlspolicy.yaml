@@ -1,0 +1,18 @@
+apiVersion: gateway.networking.k8s.io/v1
+kind: BackendTLSPolicy
+metadata:
+  name: whoami
+  namespace: demo
+spec:
+  targetRefs:
+    - group: ""
+      kind: Service
+      name: whoami
+  # Certificate issued by cert-manager for this service (see certificate.yaml).
+  # Traefik checks it against this hostname and its DNS SANs.
+  validation:
+    hostname: whoami.demo.svc.cluster.local
+    caCertificateRefs:
+      - name: cluster-ca-trust-bundle
+        kind: ConfigMap
+        group: ""

@@ -1,14 +1,17 @@
-# K8s Gateway API with TLS
+# K8s Gateway API with mTLS
 
-Deploy a simple whoami service. Mainly used for learning how TLS/mTLS works in K8s clusters.
+Deploy a simple whoami service using cert-manage for in-cluster TLS.
 
 ## Prerequisites
 
-- `mkcert`: Generate a local CA and certificates
-- `nss`: To install CA into Firefox truststore
+- `mkcert`: Generate a host CA and certificates
+- `nss`: To install CA into Firefox truststore (if not already done)
 - A running K8s cluster with Gateway API enabled.
+- `cmctl`: Cert-manager CLI tool
 
-Generate local CA:
+## Cert-manager
+
+Generate local CA exernal to Kubernetes cluster to mimic real CA:
 
 ```sh
 mkcert -install
@@ -16,20 +19,50 @@ mkcert -install
 
 Restart Firefox.
 
-Generate `localhost` certificate:
+Generate `localhost` certificate and create kubernetes secret:
 
-```shell
+```sh
 mkcert localhost
+kubectl create secret tls gw-cert --cert=localhost.pem --key=localhost-key.pem -n kube-system
 ```
 
-Create Kubernetes secret:
+Install `cert-manager`:
 
 ```sh
-kubectl create secret tls --cert=path/to/cert/file --key=path/to/key/file  -n demo
+>kubectl apply -f https://github.com/cert-manager/cert-manager/releases/download/v1.21.3/cert-manager.yaml
+>kubectl get pods --namespace cert-manager
+>cmctl check api --wait=2m
 ```
 
-## Deploy
+Generate a root CA key and cert:
 
 ```sh
-kubectl apply -f manifests/*.yaml
+>openssl genrsa -out ca.key 4096
+>openssl req -x509 -new -nodes -key ca.key -sha256 -days 3650 \
+          -subj "/CN=cluster-ca" \
+          -addext "basicConstraints=critical,CA:TRUE" \
+          -out ca.crt
+```
+
+Deploy issuer:
+
+```sh
+>kubectl apply -k components/cert-manager
+```
+
+Create ConfigMap containing CA trust bundle for BackendTLSPolicy to verify trust chain.
+
+```sh
+>kubectl create configmap cluster-ca-trust-bundle \
+           --from-file=ca.crt=ca.crt \
+           -n demo \
+           --dry-run=client -o yaml | kubectl apply -f -
+```
+
+Create app namespace and deploy:
+
+```sh
+>kubectl create namespace demo
+>kubectl apply -k components/gateway
+>kubectl apply -k components/whoami
 ```

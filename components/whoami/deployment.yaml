@@ -1,0 +1,36 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: whoami
+  namespace: demo
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: whoami
+  template:
+    metadata:
+      labels:
+        app: whoami
+    spec:
+      containers:
+        - name: whoami
+          image: traefik/whoami
+          # Serve TLS with the cert-manager-issued certificate (whoami-tls
+          # secret), so the gateway->whoami hop is HTTPS. The gateway
+          # terminates the external TLS with gw-tls and re-encrypts to here.
+          args:
+            - --port=443
+            - --cert=/certs/tls.crt
+            - --key=/certs/tls.key
+          ports:
+            - name: websecure
+              containerPort: 443
+          volumeMounts:
+            - name: certs
+              mountPath: /certs
+              readOnly: true
+      volumes:
+        - name: certs
+          secret:
+            secretName: whoami-tls
