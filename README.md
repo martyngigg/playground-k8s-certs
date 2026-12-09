@@ -1,6 +1,10 @@
-# K8s Gateway API with mTLS
+# K8s Gateway API with in-cluster TLS
 
-Deploy a simple whoami service using cert-manage for in-cluster TLS.
+Deploy a simple whoami service using cert-manager for in-cluster TLS.
+
+TLS is used on every hop, and the Gateway verifies the backend certificate via
+`BackendTLSPolicy`, but this is one-way (server) authentication, not mTLS: no
+client certificate is presented by the gateway to the backend.
 
 ## Prerequisites
 
