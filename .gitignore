@@ -1,3 +1,7 @@
+# Any key/cert files
 *.pem
 *.key
 *.crt
+
+# Charts fetched by kustomize
+charts/

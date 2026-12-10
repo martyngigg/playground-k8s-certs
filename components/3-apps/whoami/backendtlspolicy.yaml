@@ -13,6 +13,6 @@ spec:
   validation:
     hostname: whoami.demo.svc.cluster.local
     caCertificateRefs:
-      - name: cluster-ca-trust-bundle
+      - name: ca-trust-bundle
         kind: ConfigMap
         group: ""

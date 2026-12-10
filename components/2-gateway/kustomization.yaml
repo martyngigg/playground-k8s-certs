@@ -1,0 +1,7 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+# Requires Gateway API CRDs (provided by k3s Traefik) to be installed.
+resources:
+  - gateway.yaml
+  - traefik-config.yaml
