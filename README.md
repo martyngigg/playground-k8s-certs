@@ -33,46 +33,12 @@ ordering — resources referencing not-yet-installed CRDs would fail.
 - `cmctl` — cert-manager CLI, used to confirm the API is up.
 - `nss` tools — only if you want the mkcert CA in Firefox's truststore.
 
-## Setup
+Run `mkcert -install` to add mkcert's own CA to the system truststore. If
+you use Firefox restart the browser to pick up the changes.
 
-### 1. Browser-facing certificate
+## Bootstrap
 
-The Gateway terminates external TLS with the mkcert `localhost` cert.
-
-```sh
-mkcert -install          # adds mkcert's own CA to the system truststore
-# Restart Firefox if you rely on its own truststore.
-
-mkcert localhost
-kubectl -n kube-system create secret tls gw-cert \
-  --cert=localhost.pem --key=localhost-key.pem
-```
-
-> `*.pem`, `*.key` and `*.crt` are gitignored — regenerate these locally.
-
-### 2. Install cluster CRDs
-
-```sh
-kubectl apply -k components/0-crds
-kubectl -n cert-manager rollout status deploy/cert-manager deploy/trust-manager --timeout=2m
-```
-
-### 3. Install in-cluster certificate authority
-
-Includes bootstrapping in-cluster CA certificate.
-
-```sh
-# helmCharts needs helm rendering enabled:
-kubectl apply -k components/1-incluster-ca
-kubectl -n cert-manager rollout status deploy/trust-manager --timeout=2m
-kubectl -n cert-manager wait --for=condition=Ready certificates/cluster-ca
-```
-
-### 4. Deploy the gateway and the apps
-
-```sh
-kubectl apply -k components/2-gateway && kubectl apply -k components/3-apps
-```
+Run `./bootstrap.sh`.
 
 ## Verify
 
